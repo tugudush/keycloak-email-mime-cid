@@ -41,19 +41,18 @@ public class MimeEmailSenderProvider implements EmailSenderProvider {
     public MimeEmailSenderProvider(KeycloakSession session) {
         this.session = session;
     }
-    /*   
-    
-     default void send(Map<String, String> config, UserModel user, String subject, String textBody, String htmlBody) throws EmailException {
-        send(config, user.getEmail(), subject, textBody, htmlBody);
-    }
-
-    void send(Map<String, String> config, String address, String subject, String textBody, String htmlBody) throws EmailException;
-
-     */
 
     @Override
-    public void send(Map<String, String> config, UserModel user, String subject, String textBody, String htmlBody) throws EmailException {
-        send(config, user.getEmail(), subject, textBody, htmlBody);
+    public void validate(Map<String, String> config) throws EmailException {
+        // Basic validation of email configuration
+        String from = config.get("from");
+        if (from == null || from.trim().isEmpty()) {
+            throw new EmailException("From address is required");
+        }
+        String host = config.get("host");
+        if (host == null || host.trim().isEmpty()) {
+            throw new EmailException("SMTP host is required");
+        }
     }
 
     @Override
@@ -149,7 +148,7 @@ public class MimeEmailSenderProvider implements EmailSenderProvider {
             transport.sendMessage(msg, new InternetAddress[]{new InternetAddress(address)});
         } catch (Exception e) {
             ServicesLogger.LOGGER.failedToSendEmail(e);
-            throw new EmailException(e);
+            throw new EmailException(e.getMessage(), e);
         } finally {
             if (transport != null) {
                 try {
